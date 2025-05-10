@@ -68,7 +68,23 @@ TODO => Utilizamos una GPU compatible con CUDA y optimizar el modelo YOLOv8 para
 
 # Lanzar (para usuario)
 
-Construye y ejecuta el contenedor con `docker-compose up --build`; esto iniciará la aplicación y se podrá acceder a la documentación interactiva desde `http://localhost:8000/docs`.
+# Sin Docker
+
+Para lanzar la apliación en local, ejecutamos el siguiente comando, desde la carpeta `app.py` (la instancia de FastAPI se llama app):
+
+```bash
+uvicorn yolov8_api:app --reload
+```
+
+O si se quiere especificar el puerto o la dirección:
+
+```bash
+uvicorn main:app --reload --host 0.0.0.0 --port 8080
+```
+
+# Con Docker
+
+Para lanzar la aplicación contenedorizada dentro de Docker, construimos y ejecutamos el contenedor con `docker-compose up --build`; esto iniciará la aplicación y se podrá acceder a la documentación interactiva desde `http://localhost:8000/docs`.
 
 Una vez que has construida y ejecutada la aplicación Docker por primera vez, no es necesario reconstruirla cada vez que se quiera ejecutar, a menos que se hayan realizado cambios específicos en el código o la configuración del Dockerfile o el `requirements.txt`. En su caso, bastaría con ejecutar `docker-compose up` o en segundo plano/detached mode, `docker-compose up -d`.
 
