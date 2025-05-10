@@ -71,7 +71,10 @@ Usamos [Visual Studio Code](https://code.visualstudio.com/) con la [extensión W
 
 Usamos FastAPI, que es un framework web moderno y asíncrono desarrollado en Python, diseñado para construir APIs de forma rápida y eficiente. Su rendimiento es comparable al de tecnologías altamente optimizadas como Node.js y Go, lo que lo hace ideal para aplicaciones de alto rendimiento. Gracias a su arquitectura asíncrona, permite manejar múltiples solicitudes de manera concurrente, superando en eficiencia a frameworks sincrónicos como Flask. Además, ofrece soporte nativo para validación automática de datos (pydantic), documentación interactiva (hecha con openAPI) y tipado estático, lo que mejora la productividad del desarrollo y la calidad del código
 
-> [!NOTE] Endpoint en FastAPI
+> [!NOTE]
+> 
+> Endpoint en FastAPI
+> 
 > Un edpoint es una función de Python que define una ruta para manejar una petición HTTP. Esta función se utiliza para procesar la solicitud, realizar operaciones y devolver una respuesta al cliente. En esencia, un endpoint es el punto de acceso que el cliente utiliza para interactuar con la aplicación FastAPI.
 
 Usamos, uvicorn, que es un servidor web compatible con ASGI (interfaz de puerta de enlace de servidor asíncrono) que gestiona las conexiones web desde el navegador o el cliente API y permite que FastAPI gestione la solicitud.
