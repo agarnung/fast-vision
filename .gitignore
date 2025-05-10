@@ -1,0 +1,55 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+venv/
+env/
+fast-vision-env/
+*.env
+
+# pip dependency files
+requirements.txt
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Pytest
+.pytest_cache/
+
+# mypy
+.mypy_cache/
+
+# PyCharm
+.idea/
+
+# Cache
+*.cache
+
+# Output
+output/
+build/
+dist/
+
+# Images or data
+*.jpg
+*.jpeg
+*.png
+*.mp4
+*.avi
+*.mov
+
+# Other
+*.sqlite
+*.db
+
