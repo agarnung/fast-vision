@@ -64,6 +64,8 @@ Usamos FastAPI, que es un framework web moderno y asíncrono desarrollado en Pyt
 
 Usamos, uvicorn, que es un servidor web compatible con ASGI (interfaz de puerta de enlace de servidor asíncrono) que gestiona las conexiones web desde el navegador o el cliente API y permite que FastAPI gestione la solicitud.
 
+Para averiguar la URL de la transmisión del [vídeo público](https://www.webcamsdeasturias.com/asturias/centro/gijon/gijon/playa-de-san-lorenzo-el-tostaderu-hd/133/), inspeccionamos (F11) la red por transmisiones de archivos tipo `.m3u8`. Encontramos `https://lon.rtsp.me/Y6eNbV7QhzULxNMK0BlAnQ/1746884464/hls/67Q26etY.m3u8?ip=77.224.145.50`.
+
 TODO => Utilizamos una GPU compatible con CUDA y optimizar el modelo YOLOv8 para lograr una detección en tiempo real.
 
 # Lanzar (para usuario)
