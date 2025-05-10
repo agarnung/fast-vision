@@ -70,6 +70,8 @@ TODO => Utilizamos una GPU compatible con CUDA y optimizar el modelo YOLOv8 para
 
 Construye y ejecuta el contenedor con `docker-compose up --build`; esto iniciará la aplicación y se podrá acceder a la documentación interactiva desde `http://localhost:8000/docs`.
 
+Una vez que has construida y ejecutada la aplicación Docker por primera vez, no es necesario reconstruirla cada vez que se quiera ejecutar, a menos que se hayan realizado cambios específicos en el código o la configuración del Dockerfile o el `requirements.txt`. En su caso, bastaría con ejecutar `docker-compose up` o en segundo plano/detached mode, `docker-compose up -d`.
+
 # References
 
 - https://www.youtube.com/watch?v=JEY66vt8zXg.O
