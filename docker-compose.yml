@@ -11,3 +11,4 @@ services:
       # Setting PYTHONUNBUFFERED to a non-empty value different from 0 ensures that the 
       # Python output i.e. the stdout and stderr streams are sent straight to terminal 
       - PYTHONUNBUFFERED=1
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000

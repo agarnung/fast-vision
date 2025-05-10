@@ -1,0 +1,6 @@
+fastapi==0.115.12
+numpy==2.2.5
+opencv_python==4.11.0.86
+torch==2.7.0
+ultralytics==8.3.130
+uvicorn==0.34.2

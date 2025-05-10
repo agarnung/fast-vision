@@ -9,9 +9,6 @@ env/
 fast-vision-env/
 *.env
 
-# pip dependency files
-requirements.txt
-
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/
 
