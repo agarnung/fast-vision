@@ -66,6 +66,10 @@ Usamos, uvicorn, que es un servidor web compatible con ASGI (interfaz de puerta 
 
 TODO => Utilizamos una GPU compatible con CUDA y optimizar el modelo YOLOv8 para lograr una detección en tiempo real.
 
+# Lanzar (para usuario)
+
+Construye y ejecuta el contenedor con `docker-compose up --build`; esto abrirá la aplicación en `http://localhost:8000/docs`.
+
 # References
 
 - https://www.youtube.com/watch?v=JEY66vt8zXg.O
