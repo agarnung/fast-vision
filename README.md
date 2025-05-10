@@ -83,7 +83,7 @@ Para averiguar la URL de la transmisión del [vídeo público](https://www.webca
 > 
 > https://lon.rtsp.me/e-YxN96polw0snE9up1rlw/1746890270/hls/akBSN4td.m3u8?ip=77.224.145.50
 > 
-> https://lon.rtsp.me/Y6eNbV7QhzULxNMK0BlAnQ/1746884464/hls/67Q26etY.m3u8?ip=77.224.145.50
+> https://lon.rtsp.me/pL9LzeVBkJY5bWsSNpGP-g/1746890074/hls/67Q26etY.m3u8?ip=77.224.145.50
 
 Para el frontend simple, FastAPI permite servir archivos estáticos como imágenes, CSS y HTML desde un directorio `static`.
 
