@@ -68,7 +68,7 @@ TODO => Utilizamos una GPU compatible con CUDA y optimizar el modelo YOLOv8 para
 
 # Lanzar (para usuario)
 
-Construye y ejecuta el contenedor con `docker-compose up --build`; esto abrirá la aplicación en `http://localhost:8000/docs`.
+Construye y ejecuta el contenedor con `docker-compose up --build`; esto iniciará la aplicación y se podrá acceder a la documentación interactiva desde `http://localhost:8000/docs`.
 
 # References
 
