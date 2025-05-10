@@ -51,9 +51,9 @@ Usamos WSL para Windows; desde PowerShell: `wsl --install`
 
 Creamos un entorno virtual en el que instalaremos todos los paquetes de Python: `python3 -m venv fast-vision-env`
 
-Dependencias: o bien instalar las de `requirements.txt` o bien (como se hizo antes de que el `requirements.txt` hubiera sido creado), instalarlas manualmente dentro del entorno virtual: `pip install fastapi uvicorn opencv-python ultralytics`. Para usar solamente aquellas dependencias utilizadas en el proyecto y no todas las instaladas en el entorno virtual, suamos: `pipreqs /opt/fast-vision/app --force`, de lo contrario usaríamos `pip freeze > requirements.txt`.
+Dependencias: o bien instalar las de `requirements.txt` o bien (como se hizo antes de que el `requirements.txt` hubiera sido creado), instalarlas manualmente dentro del entorno virtual: `pip install fastapi uvicorn opencv-python ultralytics`. Para usar solamente aquellas dependencias utilizadas en el proyecto y no todas las instaladas en el entorno virtual, suamos: `pipreqs /opt/fast-vision/app --force`, de lo contrario usaríamos `pip freeze > requirements.txt`. El `requirements.txt debe estar en el mismo directorio que el Dockerfile, según la configuración que le dimos.
 
-Usamos docker para contener todo el proyecto, de manera que baste con ejecutar el docker para lanzarlo y no tengamos que instalar nada ni lanzar el servidor en local. [Instalar Docker Desktop para Windows](https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe?utm_source=docker&utm_medium=webreferral&utm_campaign=dd-smartbutton&utm_location=module).
+Usamos docker para contener todo el proyecto, de manera que baste con ejecutar el docker para lanzarlo y no tengamos que instalar nada ni lanzar el servidor en local. [Instalar Docker Desktop para Windows](https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe?utm_source=docker&utm_medium=webreferral&utm_campaign=dd-smartbutton&utm_location=module). Cabe decir que puede ser necesario habilitar la integración de Docker Destop con WSL 2 (Configuration => Resources => WSL Integration => Enable integration with my default WSL distro)
 
 Usamos [Visual Studio Code](https://code.visualstudio.com/) con la [extensión WSL](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl).
 
