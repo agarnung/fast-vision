@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  fast-vision:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    environment:
+      # Setting PYTHONUNBUFFERED to a non-empty value different from 0 ensures that the 
+      # Python output i.e. the stdout and stderr streams are sent straight to terminal 
+      - PYTHONUNBUFFERED=1
