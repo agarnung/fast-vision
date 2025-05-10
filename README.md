@@ -45,6 +45,18 @@ Esto es puramente para aprender sobre FastAPI y desarrollo backend y aaS (aaplic
     - Recibe la respuesta del servidor.
     - Utiliza la información redibida para mostrar los resultados en la interfaz de usuario o realiza acciones adicionales según la lógica de la aplicación.
 
+| Endpoint       | Método | Descripción                                           | Entrada             | Salida                             | Observaciones                              |
+|----------------|--------|-------------------------------------------------------|----------------------|-------------------------------------|---------------------------------------------|
+| `/`            | GET    | Verifica que el servidor esté activo                  | Ninguna              | JSON con mensaje de estado          | Útil para pruebas rápidas                   |
+| `/detect`      | POST   | Realiza inferencia sobre un frame del stream de video| Ninguna              | JSON con objetos detectados         | Guarda el frame con resultados en memoria   |
+| `/image`       | GET    | Devuelve el último frame con resultados dibujados     | Ninguna              | Imagen JPEG                         | Requiere haber ejecutado `/detect` primero  |
+
+| Acción del usuario          | Método | Endpoint     | Descripción                                       |
+|----------------------------|--------|--------------|---------------------------------------------------|
+| Iniciar inferencia         | POST   | `/detect`    | Ejecuta detección y guarda frame resultante       |
+| Mostrar imagen con resultados | GET    | `/image`     | Refresca el `<img>` o `<canvas>` en frontend      |
+| Verificar servidor         | GET    | `/`          | Muestra mensaje de estado                         |
+
 # Instalación (para el desarrollador)
 
 Usamos WSL para Windows; desde PowerShell: `wsl --install` 
@@ -64,7 +76,14 @@ Usamos FastAPI, que es un framework web moderno y asíncrono desarrollado en Pyt
 
 Usamos, uvicorn, que es un servidor web compatible con ASGI (interfaz de puerta de enlace de servidor asíncrono) que gestiona las conexiones web desde el navegador o el cliente API y permite que FastAPI gestione la solicitud.
 
-Para averiguar la URL de la transmisión del [vídeo público](https://www.webcamsdeasturias.com/asturias/centro/gijon/gijon/playa-de-san-lorenzo-el-tostaderu-hd/133/), inspeccionamos (F11) la red por transmisiones de archivos tipo `.m3u8`. Encontramos `https://lon.rtsp.me/Y6eNbV7QhzULxNMK0BlAnQ/1746884464/hls/67Q26etY.m3u8?ip=77.224.145.50`.
+Para averiguar la URL de la transmisión del [vídeo público](https://www.webcamsdeasturias.com/asturias/centro/gijon/gijon/playa-de-san-lorenzo-el-tostaderu-hd/133/), inspeccionamos (F12) la red por transmisiones de archivos tipo `.m3u8`.
+
+> [!TIP]
+> Ejemplos de URLs:
+> https://lon.rtsp.me/e-YxN96polw0snE9up1rlw/1746890270/hls/akBSN4td.m3u8?ip=77.224.145.50
+> https://lon.rtsp.me/Y6eNbV7QhzULxNMK0BlAnQ/1746884464/hls/67Q26etY.m3u8?ip=77.224.145.50
+
+Para el frontend simple, FastAPI permite servir archivos estáticos como imágenes, CSS y HTML desde un directorio `static`.
 
 TODO => DECIR SOBRE... Utilizamos una GPU compatible con CUDA y optimizar el modelo YOLOv8 para lograr una detección en tiempo real.
 
