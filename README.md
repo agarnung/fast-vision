@@ -4,7 +4,35 @@ A FastAPI-based CV casual application
 
 Esto es puramente para aprender sobre FastAPI y desarrollo backend y aaS (aaplications as service).
 
-# Arquitectura del sistema
+# Lanzar la aplicación
+
+## Sin Docker
+
+Creamos un entorno virtual en el que instalaremos todos los paquetes de Python: `python3 -m venv fast-vision-env`
+
+Dependencias: o bien instalar las de `requirements.txt` o bien (como se hizo antes de que el `requirements.txt` hubiera sido creado), instalarlas manualmente dentro del entorno virtual: `pip install fastapi uvicorn opencv-python ultralytics`. Para usar solamente aquellas dependencias utilizadas en el proyecto y no todas las instaladas en el entorno virtual, suamos: `pipreqs /opt/fast-vision/app --force`, de lo contrario usaríamos `pip freeze > requirements.txt`. El `requirements.txt debe estar en el mismo directorio que el Dockerfile, según la configuración que le dimos.
+
+Para lanzar la apliación en local, ejecutamos el siguiente comando, desde la carpeta `app.py` (la instancia de FastAPI se llama app):
+
+```bash
+uvicorn yolov8_api:app --reload
+```
+
+O si se quiere especificar el puerto o la dirección:
+
+```bash
+uvicorn main:app --reload --host 0.0.0.0 --port 8080
+```
+
+## Con Docker
+
+Para lanzar la aplicación contenedorizada dentro de Docker, construimos y ejecutamos el contenedor con `docker-compose up --build`; esto iniciará la aplicación y se podrá acceder a la documentación interactiva desde `http://localhost:8000/docs`.
+
+Una vez que has construida y ejecutada la aplicación Docker por primera vez, no es necesario reconstruirla cada vez que se quiera ejecutar, a menos que se hayan realizado cambios específicos en el código o la configuración del Dockerfile o el `requirements.txt`. En su caso, bastaría con ejecutar `docker-compose up` o en segundo plano/detached mode, `docker-compose up -d`.
+
+# Para el desarrollador
+
+## Arquitectura del sistema
 
 ```
 +------------+           Solicitud HTTP           +-------------+
@@ -57,13 +85,9 @@ Esto es puramente para aprender sobre FastAPI y desarrollo backend y aaS (aaplic
 | Mostrar imagen con resultados | GET    | `/image`     | Refresca el `<img>` o `<canvas>` en frontend      |
 | Verificar servidor         | GET    | `/`          | Muestra mensaje de estado                         |
 
-# Instalación (para el desarrollador)
+## Entorno de desarrollo
 
 Usamos WSL para Windows; desde PowerShell: `wsl --install` 
-
-Creamos un entorno virtual en el que instalaremos todos los paquetes de Python: `python3 -m venv fast-vision-env`
-
-Dependencias: o bien instalar las de `requirements.txt` o bien (como se hizo antes de que el `requirements.txt` hubiera sido creado), instalarlas manualmente dentro del entorno virtual: `pip install fastapi uvicorn opencv-python ultralytics`. Para usar solamente aquellas dependencias utilizadas en el proyecto y no todas las instaladas en el entorno virtual, suamos: `pipreqs /opt/fast-vision/app --force`, de lo contrario usaríamos `pip freeze > requirements.txt`. El `requirements.txt debe estar en el mismo directorio que el Dockerfile, según la configuración que le dimos.
 
 Usamos docker para contener todo el proyecto, de manera que baste con ejecutar el docker para lanzarlo y no tengamos que instalar nada ni lanzar el servidor en local. [Instalar Docker Desktop para Windows](https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe?utm_source=docker&utm_medium=webreferral&utm_campaign=dd-smartbutton&utm_location=module). Cabe decir que puede ser necesario habilitar la integración de Docker Destop con WSL 2 (Configuration => Resources => WSL Integration => Enable integration with my default WSL distro)
 
@@ -91,28 +115,6 @@ Para averiguar la URL de la transmisión del [vídeo público](https://www.webca
 Para el frontend simple, FastAPI permite servir archivos estáticos como imágenes, CSS y HTML desde un directorio `static`.
 
 TODO => DECIR SOBRE... Utilizamos una GPU compatible con CUDA y optimizar el modelo YOLOv8 para lograr una detección en tiempo real.
-
-# Lanzar (para usuario)
-
-# Sin Docker
-
-Para lanzar la apliación en local, ejecutamos el siguiente comando, desde la carpeta `app.py` (la instancia de FastAPI se llama app):
-
-```bash
-uvicorn yolov8_api:app --reload
-```
-
-O si se quiere especificar el puerto o la dirección:
-
-```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8080
-```
-
-# Con Docker
-
-Para lanzar la aplicación contenedorizada dentro de Docker, construimos y ejecutamos el contenedor con `docker-compose up --build`; esto iniciará la aplicación y se podrá acceder a la documentación interactiva desde `http://localhost:8000/docs`.
-
-Una vez que has construida y ejecutada la aplicación Docker por primera vez, no es necesario reconstruirla cada vez que se quiera ejecutar, a menos que se hayan realizado cambios específicos en el código o la configuración del Dockerfile o el `requirements.txt`. En su caso, bastaría con ejecutar `docker-compose up` o en segundo plano/detached mode, `docker-compose up -d`.
 
 # References
 
