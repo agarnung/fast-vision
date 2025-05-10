@@ -6,6 +6,7 @@ Esto es puramente para aprender sobre FastAPI y desarrollo backend y aaS (aaplic
 
 # Arquitectura del sistema
 
+```
 +------------+           Solicitud HTTP           +-------------+
 |            | --------------------------------> |             |
 |  Cliente   |                                   |   Servidor  |
@@ -31,7 +32,8 @@ Esto es puramente para aprender sobre FastAPI y desarrollo backend y aaS (aaplic
                                        |   Preparación de la    |
                                        |   Respuesta (JSON)     |
                                        +-----------------------+
-                                       
+```
+                                
 1. Cliente: Su fin de obtener información sobre los objetos detectados en la transmisión en vivo y mostrarlos por pantalla.
     - Realiza una solicitud HTTP GET o POST al servidor en el endpoint /detect. 
 1. Servidor (FastAPI): Recibe la solicitud del cliente en un endpoint específico, por ejemplo, /detect.
