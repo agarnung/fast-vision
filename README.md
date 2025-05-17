@@ -120,3 +120,7 @@ TODO => DECIR SOBRE... Utilizamos una GPU compatible con CUDA y optimizar el mod
 
 - https://www.youtube.com/watch?v=JEY66vt8zXg.O
 - https://www.youtube.com/watch?v=4G89wNRY4Ao
+
+# TODO
+
+- https://www.linkedin.com/posts/chiheb-ben-cheikh-448552221_docker-devops-nodejs-activity-7328142088833794049-6LS8?utm_source=share&utm_medium=member_android&rcm=ACoAAFXLzVABTf15btKvx3DmtCu91bAxFIwl-gs Usar estas técnicas para acelerar y reducir tamaño y anotar readme donde use docker
