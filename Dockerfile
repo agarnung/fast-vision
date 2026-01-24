@@ -1,19 +1,26 @@
-# Usa imagen base oficial de Python
-FROM python:3.12
+# Usar imagen base slim de Python (más ligera)
+FROM python:3.12-slim
 
-# Instala dependencias del sistema (OpenCV requiere libgl1)
-RUN apt-get update && apt-get install -y libgl1
+# Instalar dependencias del sistema y limpiar cache en un solo paso
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    git \
+    && rm -rf /var/lib/apt/lists/*
 
-# Establece directorio de trabajo
+# Establecer directorio de trabajo
 WORKDIR /app
 
-# Copia e instala dependencias de Python
+# Copiar e instalar dependencias de Python
 COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip install --default-timeout=100 --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir --default-timeout=100 -r requirements.txt && \
+    pip install --no-cache-dir 'git+https://github.com/facebookresearch/sam3.git' && \
+    pip install --no-cache-dir matplotlib scikit-learn
 
-# Copia el resto del código
+# Copiar el resto del código (incluye app/ y sam3.pt si está en app/)
 COPY ./app /app/app
 
-# Ejecuta el servidor Uvicorn
+# Ejecutar el servidor Uvicorn
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

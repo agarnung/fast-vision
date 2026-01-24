@@ -1,29 +1,49 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YOLO FastAPI Viewer</title>
+  <title>Fast Vision - Object Detection & Segmentation</title>
   <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 
   <div class="container">
-    <h2>Detección en Vídeo</h2>
+    <h2>Real-Time Object Detection & Segmentation</h2>
 
     <div class="controls">
-      <input type="text" id="video-url" placeholder="Ingresa la URL del video" value="https://lon.rtsp.me/EWkoaP0ZhR6wItB9dZ3ELQ/1746889043/hls/67Q26etY.m3u8?ip=77.224.145.50" />
-      <button onclick="startDetection()">Actualizar URL</button> 
+      <input type="text" id="video-url" placeholder="Enter video stream URL" value="https://lon.rtsp.me/EWkoaP0ZhR6wItB9dZ3ELQ/1746889043/hls/67Q26etY.m3u8?ip=77.224.145.50" />
+      <button onclick="updateUrl()">Update URL</button> 
     </div>
 
     <div class="controls">
-      <button onclick="startDetection()">Iniciar detección</button>
-      <button onclick="stopDetection()">Detener detección</button>
+      <label for="model-select" class="model-label">Model:</label>
+      <select id="model-select" onchange="switchModel()">
+        <option value="yolo">YOLO (Object Detection)</option>
+        <option value="sam">SAM v3 (Segmentation)</option>
+      </select>
+      <span id="model-status" class="model-status"></span>
+    </div>
+
+    <!-- SAM Text Prompt (only visible when SAM is selected) -->
+    <div id="sam-prompt-container" class="controls" style="display: none;">
+      <input type="text" id="sam-prompt" placeholder="Enter text prompt (e.g., 'person', 'car', 'face')" />
+      <button onclick="detectWithSAM()">Detect</button>
+    </div>
+
+    <div class="controls">
+      <button onclick="startDetection()" id="start-btn">Start Detection</button>
+      <button onclick="stopDetection()">Stop Detection</button>
     </div>
 
     <div class="video-container">
       <img id="video-frame" src="" alt="frame" class="video-frame">
+    </div>
+
+    <div id="info-panel" class="info-panel">
+      <p>FPS: <span id="fps-display">-</span></p>
+      <p>Detections: <span id="detections-count">0</span></p>
     </div>
 
   </div>

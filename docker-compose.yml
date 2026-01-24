@@ -4,11 +4,9 @@ services:
   fast-vision:
     build: .
     ports:
-      - "8000:8000"
+      - "${PORT:-8000}:${PORT:-8000}"
     volumes:
       - .:/app
-    environment:
-      # Setting PYTHONUNBUFFERED to a non-empty value different from 0 ensures that the 
-      # Python output i.e. the stdout and stderr streams are sent straight to terminal 
-      - PYTHONUNBUFFERED=1
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    command: uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}

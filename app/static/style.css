@@ -9,11 +9,13 @@ body {
     max-width: 900px;
     margin: 20px auto;
     text-align: center;
+    padding: 20px;
 }
 
 h2 {
     font-size: 1.5em;
     color: #333;
+    margin-bottom: 20px;
 }
 
 .video-container {
@@ -25,21 +27,24 @@ h2 {
     max-width: 100%;
     height: auto;
     border: 2px solid #333;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .controls {
-    margin: 20px 0;
+    margin: 15px 0;
     display: flex;
     justify-content: center;
     align-items: center;
     flex-wrap: wrap;
+    gap: 10px;
 }
 
 .controls input {
     padding: 10px;
     font-size: 1em;
-    margin-right: 10px;
-    width: 70%;
+    width: 60%;
+    min-width: 300px;
     border-radius: 5px;
     border: 1px solid #ccc;
 }
@@ -53,9 +58,67 @@ h2 {
     border-radius: 5px;
     cursor: pointer;
     transition: background-color 0.3s;
-    margin-left: 10px; 
 }
 
 .controls button:hover {
     background-color: #45a049;
+}
+
+.controls button:active {
+    transform: scale(0.98);
+}
+
+.model-label {
+    font-weight: bold;
+    margin-right: 10px;
+    color: #333;
+}
+
+.controls select {
+    padding: 10px;
+    font-size: 1em;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    background-color: white;
+    cursor: pointer;
+}
+
+.model-status {
+    padding: 8px 15px;
+    border-radius: 5px;
+    font-weight: bold;
+    font-size: 0.9em;
+    margin-left: 10px;
+}
+
+.model-status.yolo {
+    background-color: #2196F3;
+    color: white;
+}
+
+.model-status.sam {
+    background-color: #9C27B0;
+    color: white;
+}
+
+.info-panel {
+    margin-top: 20px;
+    padding: 15px;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+}
+
+.info-panel p {
+    margin: 5px 0;
+    color: #333;
+    font-weight: bold;
+}
+
+.info-panel span {
+    color: #4CAF50;
+    font-weight: normal;
 }
