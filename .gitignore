@@ -7,28 +7,19 @@ __pycache__/
 venv/
 env/
 fast-vision-env/
-*.env
 
-# Jupyter Notebook checkpoints
-.ipynb_checkpoints/
+# Environment variables
+.env
+!.env.example
 
 # VS Code
 .vscode/
-
-# macOS
-.DS_Store
 
 # Logs
 *.log
 
 # Pytest
 .pytest_cache/
-
-# mypy
-.mypy_cache/
-
-# PyCharm
-.idea/
 
 # Cache
 *.cache
@@ -42,11 +33,8 @@ dist/
 *.jpg
 *.jpeg
 *.png
-*.mp4
-*.avi
-*.mov
 
 # Other
-*.sqlite
-*.db
-
+*.Zone.Identifier
+*.pt
+models/
