@@ -26,6 +26,11 @@ async function init() {
 
 async function updateUrl() {
     const videoUrl = document.getElementById("video-url").value;
+    if (!videoUrl.trim()) {
+        alert("Please enter a URL");
+        return;
+    }
+    
     try {
         const res = await fetch("/set_url", {
             method: "POST",
@@ -34,10 +39,16 @@ async function updateUrl() {
         });
 
         if (!res.ok) throw new Error("Error setting URL");
-        alert("URL updated successfully");
+        
+        const data = await res.json();
+        if (data.extracted) {
+            alert(`✅ URL updated!\n\nOriginal: ${data.original_url}\nExtracted .m3u8: ${data.url}`);
+        } else {
+            alert("URL updated successfully");
+        }
     } catch (error) {
         console.error("Error:", error);
-        alert("Failed to update URL");
+        alert("Failed to update URL: " + error.message);
     }
 }
 

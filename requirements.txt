@@ -6,3 +6,4 @@ uvicorn==0.34.2
 einops>=0.7.0
 decord>=0.6.0
 pycocotools>=2.0.0
+httpx>=0.25.0

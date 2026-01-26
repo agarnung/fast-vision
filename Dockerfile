@@ -15,7 +15,7 @@ WORKDIR /app
 # Copiar e instalar dependencias de Python
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121 && \
+    pip install --no-cache-dir --default-timeout=200 --retries=3 torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121 && \
     pip install --no-cache-dir --default-timeout=100 fastapi==0.115.12 numpy==2.2.5 opencv_python==4.11.0.86 ultralytics>=8.3.237 uvicorn==0.34.2 einops>=0.7.0 decord>=0.6.0 pycocotools>=2.0.0 && \
     pip install --no-cache-dir 'git+https://github.com/facebookresearch/sam3.git' && \
     pip install --no-cache-dir matplotlib scikit-learn

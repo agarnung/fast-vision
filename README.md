@@ -8,7 +8,8 @@ A FastAPI-based computer vision application for real-time object detection and i
 
 ## Overview
 
-Fast Vision is a modern web application that provides real-time object detection and segmentation capabilities on live video streams. It leverages state-of-the-art deep learning models (YOLO11 and SAM v3) to process video frames and provide visual feedback through an intuitive web interface.
+Fast Vision is a modern web application that provides real-time object detection and segmentation capabilities on live video streams. It leverages state-of-the-art 
+deep learning models (YOLO11 and SAM v3) to process video frames and provide visual feedback through an intuitive web interface.
 
 ### Key Features
 
@@ -18,6 +19,10 @@ Fast Vision is a modern web application that provides real-time object detection
 - **RESTful API**: Well-documented API endpoints for integration
 - **Docker Support**: Containerized deployment for easy setup and distribution
 - **GPU Acceleration**: Automatic CUDA support when available
+
+"Sam" resuls (ha-ha-ha):
+
+**INSERTAR TABLA HTML CON RESULTADOS DE ASSETS**
 
 ## Table of Contents
 
@@ -252,21 +257,55 @@ docker-compose up
 
 ### Finding Video Stream URLs
 
-To use your own video stream, you need an HLS (HTTP Live Streaming) URL. Quick steps:
+To use your own video stream, you need an HLS (HTTP Live Streaming) URL. Fast Vision supports **automatic extraction** from streaming pages like rtsp.me, or you can manually find the `.m3u8` URL.
+
+#### Method 1: Automatic Extraction (Recommended)
+
+Fast Vision can automatically extract the `.m3u8` URL from streaming pages like rtsp.me:
+
+1. **Copy the streaming page URL** (e.g., `https://rtsp.me/embed/xxxxx/` or `https://www.webcamsdeasturias.com/...`)
+2. **Paste it directly** into the video URL input field in Fast Vision
+3. **Click "Update URL"** - Fast Vision will automatically:
+   - Detect that it's a streaming page
+   - Scrape the page to find the `.m3u8` URL
+   - Extract and use the stream URL automatically
+4. You'll see a confirmation message showing both the original URL and the extracted `.m3u8` URL
+
+**Example**: If you paste `https://rtsp.me/embed/8NEeNBRH/`, Fast Vision will automatically find and use the corresponding `.m3u8` stream URL.
+
+![marco_extraer_rstp](./assets/marco_extraer_rstp.png)
+
+> [!NOTE]
+> 
+> Automatic extraction works best with rtsp.me and similar streaming platforms. If automatic extraction fails, use the manual method below.
+
+#### Method 2: Manual Extraction (Fallback)
+
+If automatic extraction doesn't work, you can manually find the `.m3u8` URL:
 
 1. Open the video/webcam page in your browser
 2. Press `F12` to open Developer Tools
 3. Go to the **Network** tab
 4. Filter for `.m3u8` files
-5. Copy the stream URL and paste it into Fast Vision
+5. Copy the stream URL and paste it directly into Fast Vision
 
 ![Finding Video Stream URL](assets/url.png)
 
-**Example URLs**:
+**Example URLs** (mainly from (**skylinewebcams.com**)[https://www.skylinewebcams.com/] and (**https://rtsp.me/es/**)[https://rtsp.me/es/]):
 ```
-https://lon.rtsp.me/e-YxN96polw0snE9up1rlw/1746890270/hls/akBSN4td.m3u8?ip=77.224.145.50
-https://lon.rtsp.me/pL9LzeVBkJY5bWsSNpGP-g/1746890074/hls/67Q26etY.m3u8?ip=77.224.145.50
-https://lon.rtsp.me/8Xcl9xu5XIPDXQzZGjr9AA/1769273094/hls/E99FdkSa.m3u8?ip=95.121.33.147
+Ejemplos de https://www.webcamsdeasturias.com/:
+
+   https://lon.rtsp.me/e-YxN96polw0snE9up1rlw/1746890270/hls/akBSN4td.m3u8?ip=77.224.145.50
+   https://lon.rtsp.me/pL9LzeVBkJY5bWsSNpGP-g/1746890074/hls/67Q26etY.m3u8?ip=77.224.145.50
+   https://lon.rtsp.me/8Xcl9xu5XIPDXQzZGjr9AA/1769273094/hls/E99FdkSa.m3u8?ip=95.121.33.147
+
+Ejemplos de https://www.webcamsencantabria.com, https://www.skylinewebcams.com/es/webcam/espana/cantabria/santander/playa-del-sardinero.html:
+
+   https://hd-auth.skylinewebcams.com/live.m3u8?a=fk4cu1iut0v11s446c2l8nt393
+
+Ejemplos de https://www.skylinewebcams.com/es/webcam/espana/asturias/somiedo/la-peral-parque-natural-de-somiedo.html:
+
+   https://hd-auth.skylinewebcams.com/live.m3u8?a=fk4cu1iut0v11s446c2l8nt393
 ```
 
 ## API Documentation
@@ -343,13 +382,20 @@ curl -X GET http://localhost:8000/image -o output.jpg
 
 #### `POST /set_url`
 
-Updates the video stream URL.
+Updates the video stream URL. Supports both direct `.m3u8` URLs and automatic extraction from streaming pages (e.g., rtsp.me).
 
-**cURL example**:
+**cURL example** (direct `.m3u8` URL):
 ```bash
 curl -X POST http://localhost:8000/set_url \
   -H "Content-Type: application/json" \
   -d '{"url": "https://example.com/stream.m3u8"}' | jq
+```
+
+**cURL example** (automatic extraction from streaming page):
+```bash
+curl -X POST http://localhost:8000/set_url \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://rtsp.me/embed/xxxxx/"}' | jq
 ```
 
 **Request**:
@@ -359,11 +405,23 @@ curl -X POST http://localhost:8000/set_url \
 }
 ```
 
-**Response**:
+**Response** (when automatic extraction is used):
 ```json
 {
   "message": "URL updated",
-  "url": "https://example.com/stream.m3u8"
+  "url": "https://lon.rtsp.me/.../stream.m3u8",
+  "original_url": "https://rtsp.me/embed/xxxxx/",
+  "extracted": true
+}
+```
+
+**Response** (when direct URL is used):
+```json
+{
+  "message": "URL updated",
+  "url": "https://example.com/stream.m3u8",
+  "original_url": "https://example.com/stream.m3u8",
+  "extracted": false
 }
 ```
 

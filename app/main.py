@@ -10,6 +10,10 @@ import time
 import uvicorn
 import os
 import warnings
+import threading
+import re
+import httpx
+from urllib.parse import urljoin, urlparse
 
 # Suprimir warnings de pkg_resources de Meta SAM3 (deprecation warning)
 warnings.filterwarnings("ignore", message=".*pkg_resources is deprecated.*")
@@ -233,6 +237,9 @@ last_time = time.time()
 frame_count = 0
 current_model_type = 'yolo' # 'yolo' or 'sam'
 
+# Lock para sincronizar acceso a VideoCapture (OpenCV no es thread-safe)
+cap_lock = threading.Lock()
+
 # Rutas estáticas
 current_dir = Path(__file__).parent
 static_dir = current_dir / "static"
@@ -257,26 +264,99 @@ def health_check():
 
 def get_video_capture():
     global cap
-    if cap is None or not cap.isOpened():
-        cap = cv2.VideoCapture(video_url)
-        if not cap.isOpened():
-            print("❌ No se pudo abrir la fuente de video")
-            cap = None # Si no se pudo abrir, asignamos None
+    with cap_lock:
+        if cap is None or not cap.isOpened():
+            cap = cv2.VideoCapture(video_url)
+            if not cap.isOpened():
+                print("❌ No se pudo abrir la fuente de video")
+                cap = None # Si no se pudo abrir, asignamos None
     return cap
+
+async def extract_m3u8_url(page_url: str) -> str:
+    """
+    Extract .m3u8 URL from rtsp.me or similar streaming pages.
+    Returns the .m3u8 URL if found, otherwise returns the original URL.
+    """
+    try:
+        # Check if it's already an .m3u8 URL
+        if page_url.endswith('.m3u8') or '.m3u8' in page_url:
+            return page_url
+        
+        # Check if it's a rtsp.me URL or similar streaming page
+        if 'rtsp.me' not in page_url.lower() and 'rtsp' not in page_url.lower():
+            # Not a streaming page, return as-is
+            return page_url
+        
+        print(f"🔍 Extracting .m3u8 URL from: {page_url}")
+        
+        # Fetch the page content
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+            response = await client.get(page_url, headers={
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            })
+            response.raise_for_status()
+            html_content = response.text
+        
+        # Try multiple patterns to find .m3u8 URLs
+        patterns = [
+            r'https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*',  # Direct .m3u8 URLs
+            r'["\']([^"\']*\.m3u8[^"\']*)["\']',  # .m3u8 in quotes
+            r'src=["\']([^"\']*\.m3u8[^"\']*)["\']',  # src attribute with .m3u8
+            r'url["\']?\s*[:=]\s*["\']([^"\']*\.m3u8[^"\']*)["\']',  # url: "...m3u8"
+            r'file["\']?\s*[:=]\s*["\']([^"\']*\.m3u8[^"\']*)["\']',  # file: "...m3u8"
+        ]
+        
+        found_urls = []
+        for pattern in patterns:
+            matches = re.findall(pattern, html_content, re.IGNORECASE)
+            found_urls.extend(matches)
+        
+        # Also search in script tags (common place for .m3u8 URLs)
+        script_pattern = r'<script[^>]*>(.*?)</script>'
+        scripts = re.findall(script_pattern, html_content, re.DOTALL | re.IGNORECASE)
+        for script in scripts:
+            for pattern in patterns:
+                matches = re.findall(pattern, script, re.IGNORECASE)
+                found_urls.extend(matches)
+        
+        if found_urls:
+            # Use the first found .m3u8 URL
+            m3u8_url = found_urls[0]
+            # Make absolute URL if relative
+            if not m3u8_url.startswith('http'):
+                m3u8_url = urljoin(page_url, m3u8_url)
+            print(f"✅ Found .m3u8 URL: {m3u8_url}")
+            return m3u8_url
+        else:
+            print(f"⚠️ No .m3u8 URL found in page, using original URL")
+            return page_url
+            
+    except Exception as e:
+        print(f"⚠️ Error extracting .m3u8 URL: {e}, using original URL")
+        return page_url
 
 @app.post("/set_url")
 async def set_video_url(request: Request):
     global video_url, cap
     data = await request.json()
-    new_url = data.get("url", video_url)
+    input_url = data.get("url", video_url)
+    
+    # Try to extract .m3u8 URL if it's a streaming page
+    new_url = await extract_m3u8_url(input_url)
 
     if new_url != video_url:
         video_url = new_url
-        if cap:
-            cap.release()
-            cap = None # Se reinicializará luego
+        with cap_lock:
+            if cap:
+                cap.release()
+                cap = None # Se reinicializará luego
 
-    return {"message": "URL updated", "url": video_url}
+    return {
+        "message": "URL updated", 
+        "url": video_url,
+        "original_url": input_url,
+        "extracted": new_url != input_url
+    }
 
 @app.post("/set_model")
 async def set_model(request: Request):
@@ -322,23 +402,25 @@ async def detect_objects(request: Request):
     if cap is None:
         return {"error": "Could not initialize video. Please check the URL."}
 
-    # For SAM mode, capture the most recent frame by discarding old frames
-    # This ensures we're using the latest frame from the video stream
-    if current_model_type == 'sam' and prompt:
-        print("📹 Capturing latest frame from video stream...")
-        # Discard a few frames to get the most recent one
-        # This helps ensure we're not using a stale frame
-        for _ in range(3):
-            cap.read()  # Discard old frames
-        
-        # Now capture the latest frame
-        ret, frame = cap.read()
-        if not ret or frame is None:
-            # If read fails, try one more time
+    # Use lock to synchronize access to VideoCapture (OpenCV is not thread-safe)
+    with cap_lock:
+        # For SAM mode, capture the most recent frame by discarding old frames
+        # This ensures we're using the latest frame from the video stream
+        if current_model_type == 'sam' and prompt:
+            print("📹 Capturing latest frame from video stream...")
+            # Discard a few frames to get the most recent one
+            # This helps ensure we're not using a stale frame
+            for _ in range(3):
+                cap.read()  # Discard old frames
+            
+            # Now capture the latest frame
             ret, frame = cap.read()
-    else:
-        # For YOLO mode, just read normally
-        ret, frame = cap.read()
+            if not ret or frame is None:
+                # If read fails, try one more time
+                ret, frame = cap.read()
+        else:
+            # For YOLO mode, just read normally
+            ret, frame = cap.read()
     
     if not ret or frame is None:
         return {"error": "Could not read frame."}
@@ -503,41 +585,77 @@ async def detect_objects(request: Request):
                     
                     # Handle list of results (most common case)
                     if isinstance(results, list) and len(results) > 0:  
-                        # Take the first result (or combine all results)
-                        result = results[0]
-                        print(f"📦 Processing first result: type={type(result)}")
+                        print(f"📦 Processing {len(results)} result(s), combining all masks and boxes")
                         
-                        # Check for masks
-                        if hasattr(result, 'masks') and result.masks is not None:
-                            print(f"✅ Found masks in result")
-                            if hasattr(result.masks, 'data'):
-                                masks = result.masks.data.cpu().numpy()
-                                print(f"📐 Masks shape from data: {masks.shape}")
-                            else:
-                                # Try to get masks directly
-                                masks = result.masks
-                                if torch.is_tensor(masks):
-                                    masks = masks.cpu().numpy()
-                                print(f"📐 Masks shape: {masks.shape if hasattr(masks, 'shape') else 'N/A'}")
-                        else:
-                            print(f"⚠️  No masks found in result")
+                        all_masks = []
+                        all_boxes = []
                         
-                        # Check for boxes
-                        if hasattr(result, 'boxes') and result.boxes is not None:
-                            print(f"✅ Found boxes in result")
-                            if hasattr(result.boxes, 'xyxy'):
-                                boxes = result.boxes.xyxy.cpu().numpy()
-                                print(f"📐 Boxes shape from xyxy: {boxes.shape}")
-                            elif hasattr(result.boxes, 'data'):
-                                boxes = result.boxes.data.cpu().numpy()
-                                print(f"📐 Boxes shape from data: {boxes.shape}")
+                        # Process ALL results, not just the first one
+                        for idx, result in enumerate(results):
+                            print(f"📦 Processing result {idx + 1}/{len(results)}: type={type(result)}")
+                            
+                            # Check for masks
+                            if hasattr(result, 'masks') and result.masks is not None:
+                                print(f"✅ Found masks in result {idx + 1}")
+                                if hasattr(result.masks, 'data'):
+                                    result_masks = result.masks.data.cpu().numpy()
+                                    print(f"📐 Masks shape from data: {result_masks.shape}")
+                                else:
+                                    # Try to get masks directly
+                                    result_masks = result.masks
+                                    if torch.is_tensor(result_masks):
+                                        result_masks = result_masks.cpu().numpy()
+                                    print(f"📐 Masks shape: {result_masks.shape if hasattr(result_masks, 'shape') else 'N/A'}")
+                                
+                                # Add masks to the list (handle different shapes)
+                                if len(result_masks.shape) == 2:  # Single mask (H, W)
+                                    all_masks.append(result_masks)
+                                elif len(result_masks.shape) == 3:  # Multiple masks (N, H, W)
+                                    for mask in result_masks:
+                                        all_masks.append(mask)
+                                else:
+                                    print(f"⚠️  Unexpected mask shape in result {idx + 1}: {result_masks.shape}")
                             else:
-                                boxes = result.boxes
-                                if torch.is_tensor(boxes):
-                                    boxes = boxes.cpu().numpy()
-                                print(f"📐 Boxes shape: {boxes.shape if hasattr(boxes, 'shape') else 'N/A'}")
+                                print(f"⚠️  No masks found in result {idx + 1}")
+                            
+                            # Check for boxes
+                            if hasattr(result, 'boxes') and result.boxes is not None:
+                                print(f"✅ Found boxes in result {idx + 1}")
+                                if hasattr(result.boxes, 'xyxy'):
+                                    result_boxes = result.boxes.xyxy.cpu().numpy()
+                                    print(f"📐 Boxes shape from xyxy: {result_boxes.shape}")
+                                elif hasattr(result.boxes, 'data'):
+                                    result_boxes = result.boxes.data.cpu().numpy()
+                                    print(f"📐 Boxes shape from data: {result_boxes.shape}")
+                                else:
+                                    result_boxes = result.boxes
+                                    if torch.is_tensor(result_boxes):
+                                        result_boxes = result_boxes.cpu().numpy()
+                                    print(f"📐 Boxes shape: {result_boxes.shape if hasattr(result_boxes, 'shape') else 'N/A'}")
+                                
+                                # Add boxes to the list
+                                if len(result_boxes.shape) == 2:  # Multiple boxes (N, 4)
+                                    all_boxes.extend(result_boxes)
+                                elif len(result_boxes.shape) == 1:  # Single box (4,)
+                                    all_boxes.append(result_boxes)
+                                else:
+                                    print(f"⚠️  Unexpected box shape in result {idx + 1}: {result_boxes.shape}")
+                            else:
+                                print(f"⚠️  No boxes found in result {idx + 1}")
+                        
+                        # Combine all masks into a single array
+                        if all_masks:
+                            masks = np.array(all_masks)
+                            print(f"✅ Combined {len(all_masks)} mask(s) into array: shape={masks.shape}")
                         else:
-                            print(f"⚠️  No boxes found in result")
+                            masks = None
+                        
+                        # Combine all boxes into a single array
+                        if all_boxes:
+                            boxes = np.array(all_boxes)
+                            print(f"✅ Combined {len(all_boxes)} box(es) into array: shape={boxes.shape}")
+                        else:
+                            boxes = None
                     # Handle single result object (fallback)
                     elif hasattr(results, 'masks') and results.masks is not None:
                         if hasattr(results.masks, 'data'):
@@ -668,17 +786,23 @@ async def detect_objects(request: Request):
                         else:
                             mask = mask.astype(bool)
                             print(f"✅ Mask {i} already correct size: {mask.shape}")
+                        
+                        # Create colored mask overlay for this mask
+                        color = np.random.randint(0, 255, 3, dtype=np.uint8)
+                        frame_copy[mask] = frame_copy[mask] * 0.6 + color * 0.4
+                        print(f"🎨 Applied mask {i} with color {color}")
                     
-                    # Create colored mask overlay
-                    color = np.random.randint(0, 255, 3, dtype=np.uint8)
-                    frame_copy[mask] = frame_copy[mask] * 0.6 + color * 0.4
-                    
-                    # Draw bounding box if available
-                    if boxes is not None and i < len(boxes):
-                        if len(boxes[i]) >= 4:
-                            x1, y1, x2, y2 = map(int, boxes[i][:4])
-                            cv2.rectangle(frame_copy, (x1, y1), (x2, y2), color.tolist(), 2)
-                            label = f"{text_prompts[0] if len(text_prompts) == 1 else prompt}"
+                    # Draw bounding boxes if available
+                    if boxes is not None and len(boxes) > 0:
+                        for box_idx, box in enumerate(boxes):
+                            if len(box) >= 4:
+                                x1, y1, x2, y2 = map(int, box[:4])
+                                box_color = (0, 255, 0)  # Green for boxes
+                                cv2.rectangle(frame_copy, (x1, y1), (x2, y2), box_color, 2)
+                                label = f"{prompt} #{box_idx + 1}" if len(boxes) > 1 else prompt
+                                cv2.putText(frame_copy, label, (x1, y1 - 10),
+                                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, box_color, 2)
+                                print(f"📦 Drew box {box_idx + 1}: ({x1}, {y1}) to ({x2}, {y2})")
                             cv2.putText(frame_copy, label, (x1, y1 - 10),
                                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, color.tolist(), 2)
                             
@@ -762,7 +886,9 @@ def get_image(request: Request):
     # If live=false, return last_frame (which contains processed results if available)
     if live:
         # Capture a new frame for live video - don't update last_frame
-        ret, frame = cap.read()
+        # Use lock to synchronize access to VideoCapture
+        with cap_lock:
+            ret, frame = cap.read()
         if ret and frame is not None and frame.size > 0:
             print(f"📸 Captured live frame for /image: shape={frame.shape}")
             _, buffer = cv2.imencode('.jpg', frame)
@@ -786,8 +912,8 @@ def get_image(request: Request):
             return Response(content=buffer.tobytes(), media_type="image/jpeg")
         else:
             # If no last_frame, capture a new one
-            print("⚠️ No last_frame, capturing new frame")
-            ret, frame = cap.read()
+            with cap_lock:
+                ret, frame = cap.read()
             if ret and frame is not None and frame.size > 0:
                 last_frame = frame.copy()
                 _, buffer = cv2.imencode('.jpg', last_frame)
