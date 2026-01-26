@@ -30,11 +30,20 @@
     <div id="sam-prompt-container" class="controls" style="display: none;">
       <input type="text" id="sam-prompt" placeholder="Enter text prompt (e.g., 'person', 'car', 'face')" />
       <button onclick="detectWithSAM()">Detect</button>
+      <button onclick="watchLive()" id="watch-live-btn" style="display: none;">Watch Live</button>
     </div>
 
     <div class="controls">
       <button onclick="startDetection()" id="start-btn">Start Detection</button>
-      <button onclick="stopDetection()">Stop Detection</button>
+      <button onclick="stopDetection()" id="stop-btn">Stop Detection</button>
+    </div>
+
+    <!-- Modal for "Modelo calculando..." -->
+    <div id="loading-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="loading-spinner"></div>
+        <p>Modelo calculando...</p>
+      </div>
     </div>
 
     <div class="video-container">

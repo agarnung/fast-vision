@@ -1,5 +1,7 @@
 let detecting = false;
 let currentModel = 'yolo';
+let showingResult = false; // Track if we're showing SAM result or live video
+let liveVideoInterval = null; // Interval for live video updates
 
 // Initialize: get current model and update UI
 async function init() {
@@ -13,6 +15,13 @@ async function init() {
     }
     // Always update UI status (show/hide SAM input)
     updateModelStatus();
+    
+    // If SAM is selected, start live video immediately
+    if (currentModel === 'sam' && !showingResult) {
+        setTimeout(() => {
+            startLiveVideo();
+        }, 300);
+    }
 }
 
 async function updateUrl() {
@@ -36,6 +45,14 @@ async function switchModel() {
     const modelSelect = document.getElementById("model-select");
     const newModel = modelSelect.value;
     
+    // Stop any ongoing processes
+    stopLiveVideo();
+    if (detecting) {
+        stopDetection();
+    }
+    showingResult = false;
+    hideLoadingModal();
+    
     try {
         const res = await fetch("/set_model", {
             method: "POST",
@@ -49,9 +66,8 @@ async function switchModel() {
         currentModel = data.model;
         updateModelStatus();
         
-        if (detecting) {
-            // Restart detection with new model
-            stopDetection();
+        if (currentModel === 'yolo' && detecting) {
+            // Restart detection with new model (only for YOLO)
             setTimeout(() => startDetection(), 500);
         }
     } catch (error) {
@@ -70,12 +86,27 @@ function updateModelStatus() {
     // Show/hide SAM prompt input based on model
     const samPromptContainer = document.getElementById("sam-prompt-container");
     const startBtn = document.getElementById("start-btn");
+    const stopBtn = document.getElementById("stop-btn");
+    const watchLiveBtn = document.getElementById("watch-live-btn");
+    
     if (currentModel === 'sam') {
         samPromptContainer.style.display = 'flex';
         startBtn.style.display = 'none';
+        stopBtn.style.display = 'none'; // Hide Stop Detection in SAM mode
+        watchLiveBtn.style.display = showingResult ? 'inline-block' : 'none'; // Show Watch Live only when showing result
+        // Start live video if not showing result (always start when switching to SAM)
+        if (!showingResult) {
+            // Small delay to ensure UI is updated
+            setTimeout(() => {
+                startLiveVideo();
+            }, 100);
+        }
     } else {
         samPromptContainer.style.display = 'none';
         startBtn.style.display = 'inline-block';
+        stopBtn.style.display = 'inline-block';
+        watchLiveBtn.style.display = 'none';
+        stopLiveVideo(); // Stop live video when switching to YOLO
     }
 }
 
@@ -113,17 +144,125 @@ async function detectWithSAM() {
         return;
     }
 
-    if (detecting) {
-        stopDetection();
-    }
+    // Stop live video
+    stopLiveVideo();
+    
+    // Show loading modal
+    showLoadingModal();
 
     detecting = true;
-    await updateFrameWithPrompt(prompt);
+    showingResult = false; // Will be set to true after result is shown
+    
+    try {
+        await updateFrameWithPrompt(prompt);
+        showingResult = true; // Now showing result
+        // Show Watch Live button
+        const watchLiveBtn = document.getElementById("watch-live-btn");
+        watchLiveBtn.style.display = 'inline-block';
+    } catch (error) {
+        console.error("Error in detectWithSAM:", error);
+    } finally {
+        hideLoadingModal();
+    }
+}
+
+function watchLive() {
+    showingResult = false;
+    const watchLiveBtn = document.getElementById("watch-live-btn");
+    watchLiveBtn.style.display = 'none';
+    startLiveVideo();
+}
+
+function startLiveVideo() {
+    // Stop any existing interval
+    stopLiveVideo();
+    
+    // Immediately fetch first frame to show video right away (don't wait for interval)
+    (async () => {
+        try {
+            console.log("📹 Loading initial video frame...");
+            const imageRes = await fetch("/image?live=true");
+            if (imageRes.ok) {
+                const blob = await imageRes.blob();
+                console.log(`✅ Received image blob: size=${blob.size} bytes, type=${blob.type}`);
+                const img = document.getElementById("video-frame");
+                if (!img) {
+                    console.error("❌ video-frame element not found!");
+                    return;
+                }
+                const oldSrc = img.src;
+                const newSrc = URL.createObjectURL(blob);
+                img.src = newSrc;
+                console.log(`✅ Image src updated: ${newSrc.substring(0, 50)}...`);
+                
+                // Clean up old blob URL
+                if (oldSrc && oldSrc.startsWith('blob:')) {
+                    URL.revokeObjectURL(oldSrc);
+                }
+                
+                // Verify image loaded
+                img.onload = () => console.log("✅ Image loaded successfully");
+                img.onerror = (e) => console.error("❌ Error loading image:", e);
+            } else {
+                console.error(`❌ Failed to fetch image: ${imageRes.status} ${imageRes.statusText}`);
+            }
+        } catch (error) {
+            console.error("❌ Error loading initial video frame:", error);
+        }
+    })();
+    
+    // Start updating video frame continuously
+    liveVideoInterval = setInterval(async () => {
+        try {
+            const imageRes = await fetch("/image?live=true");
+            if (imageRes.ok) {
+                const blob = await imageRes.blob();
+                if (blob.size === 0) {
+                    console.warn("⚠️ Received empty blob");
+                    return;
+                }
+                const img = document.getElementById("video-frame");
+                if (!img) {
+                    console.error("❌ video-frame element not found!");
+                    stopLiveVideo();
+                    return;
+                }
+                const oldSrc = img.src;
+                img.src = URL.createObjectURL(blob);
+                
+                // Clean up old blob URL
+                if (oldSrc && oldSrc.startsWith('blob:')) {
+                    URL.revokeObjectURL(oldSrc);
+                }
+            } else {
+                console.error(`❌ Failed to fetch image: ${imageRes.status}`);
+            }
+        } catch (error) {
+            console.error("❌ Error updating live video:", error);
+        }
+    }, 100); // Update every 100ms for smooth video
+}
+
+function stopLiveVideo() {
+    if (liveVideoInterval) {
+        clearInterval(liveVideoInterval);
+        liveVideoInterval = null;
+    }
+}
+
+function showLoadingModal() {
+    const modal = document.getElementById("loading-modal");
+    modal.style.display = 'flex';
+}
+
+function hideLoadingModal() {
+    const modal = document.getElementById("loading-modal");
+    modal.style.display = 'none';
 }
 
 async function updateFrame() {
     if (!detecting) return;
-    
+
     // For YOLO, use regular detection
     if (currentModel === 'yolo') {
         await updateFrameWithPrompt(null);
@@ -159,7 +298,7 @@ async function updateFrameWithPrompt(prompt) {
         const img = document.getElementById("video-frame");
         const oldSrc = img.src;
         img.src = URL.createObjectURL(blob);
-        
+
         // Clean up old blob URL to prevent memory leaks
         if (oldSrc && oldSrc.startsWith('blob:')) {
             URL.revokeObjectURL(oldSrc);
@@ -170,6 +309,7 @@ async function updateFrameWithPrompt(prompt) {
             requestAnimationFrame(updateFrame);
         } else {
             detecting = false; // SAM is one-shot detection
+            hideLoadingModal(); // Hide modal when done
         }
     } catch (error) {
         console.error("Error:", error);
@@ -187,3 +327,12 @@ function stopDetection() {
 
 // Initialize on page load
 init();
+
+// Start live video if SAM mode is selected on page load
+window.addEventListener('load', () => {
+    setTimeout(() => {
+        if (currentModel === 'sam' && !showingResult) {
+            startLiveVideo();
+        }
+    }, 500);
+});

@@ -115,7 +115,9 @@ Fast Vision is a modern web application that provides real-time object detection
 
 - Python 3.12+ (for local development)
 - Docker and Docker Compose (for containerized deployment)
-- CUDA-compatible GPU (optional, for faster inference)
+- **NVIDIA GPU with Docker GPU support** (optional, for faster inference):
+  - Install [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)
+  - Verify with: `docker run --rm --gpus all nvidia/cuda:12.0.0-base-ubuntu22.04 nvidia-smi`
 - **SAM 3 model weights** (`sam3.pt`) - See [SAM v3 Model](#sam-v3-segment-anything-model) section for download instructions
 
 ### Without Docker
@@ -163,6 +165,8 @@ Fast Vision is a modern web application that provides real-time object detection
    ```
    
    > **Note**: The Docker image includes both Ultralytics and Meta SAM3 implementations, so you can switch between them using the `SAM_IMPLEMENTATION` environment variable without rebuilding.
+   
+   > **GPU Support**: If you have an NVIDIA GPU, the `docker-compose.yml` is configured to use it. Make sure you have the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html) installed. Verify GPU access with: `docker run --rm --gpus all nvidia/cuda:12.0.0-base-ubuntu22.04 nvidia-smi`
 
    For detached mode (background):
    ```bash
@@ -197,6 +201,8 @@ The application uses environment variables for configuration. A `.env` file is p
 - `PYTHONUNBUFFERED`: Python output buffering (default: 1). Set to 1 to see logs in real-time in Docker, 0 for buffered output.
 - `YOLO_CONFIG_DIR`: Directory where Ultralytics/YOLO models and configuration are stored (default: `/app/models` in Docker). This prevents the warning about `/root/.config/Ultralytics` not being writeable and avoids using `/tmp`.
 - `SAM_IMPLEMENTATION`: SAM 3 implementation to use - `"ultralytics"` (default) or `"meta"`. Meta implementation requires: `pip install 'git+https://github.com/facebookresearch/sam3.git'`
+- `HF_TOKEN`: Hugging Face authentication token (required for Meta SAM3). Get your token from [Hugging Face Settings](https://huggingface.co/settings/tokens) and request access to [facebook/sam3](https://huggingface.co/facebook/sam3). See the [Hugging Face Authentication](#hugging-face-authentication) section below.
+- `DEVICE`: Device selection - `"cuda"` (force GPU), `"cpu"` (force CPU), or `"auto"` (auto-detect, default). When set to `"cuda"`, falls back to CPU if CUDA is not available.
 
 To change the configuration, edit the `.env` file:
 ```bash
@@ -204,6 +210,8 @@ PORT=8080
 PYTHONUNBUFFERED=1
 YOLO_CONFIG_DIR=/app/models
 SAM_IMPLEMENTATION=ultralytics  # or "meta"
+HF_TOKEN=your_huggingface_token_here  # Required for Meta SAM3
+DEVICE=auto  # or "cuda" or "cpu"
 ```
 
 > [!NOTE]
@@ -471,6 +479,49 @@ FastAPI automatically generates interactive API documentation using OpenAPI/Swag
 > 
 > 1. **Ultralytics** (default): Uses `SAM3SemanticPredictor` from `ultralytics.models.sam` - supports text prompts directly. Requires Ultralytics version 8.3.237 or later and the `sam3.pt` model weights from Hugging Face. Set `SAM_IMPLEMENTATION=ultralytics` in `.env`.
 > 2. **Official Meta**: Direct implementation with more features. Set `SAM_IMPLEMENTATION=meta` in `.env`. The Docker image includes Meta SAM3 pre-installed, so no additional installation is needed when using Docker. For local development without Docker, install: `pip install 'git+https://github.com/facebookresearch/sam3.git'`. See [example notebook](https://github.com/facebookresearch/sam3/blob/main/examples/sam3_image_predictor_example.ipynb).
+> 
+> **⚠️ Hugging Face Authentication Required for Meta SAM3**: The Meta SAM3 model (`facebook/sam3`) is a gated repository on Hugging Face, which means you need to authenticate to access it. Follow these steps:
+> 
+> 1. **Get a Hugging Face token**:
+>    - Go to https://huggingface.co/settings/tokens
+>    - Create a new token with "Read" permissions
+>    - Copy the token
+> 
+> 2. **Request access to the model**:
+>    - Visit https://huggingface.co/facebook/sam3
+>    - Click "Agree and access repository" to request access
+>    - Wait for approval (usually instant or within a few hours)
+> 
+> 3. **Authenticate** (choose one method):
+> 
+>    **Option A: Environment variable** (recommended for Docker):
+>    ```bash
+>    # Add to your .env file:
+>    HF_TOKEN=your_token_here
+>    ```
+> 
+>    **Option B: Hugging Face CLI**:
+>    ```bash
+>    # Install huggingface_hub if not already installed
+>    pip install huggingface_hub
+> 
+>    # Login via CLI
+>    huggingface-cli login
+>    # Enter your token when prompted
+>    ```
+> 
+>    **Option C: Set environment variable directly**:
+>    ```bash
+>    export HF_TOKEN=your_token_here
+>    ```
+> 
+> 4. **Verify authentication**:
+>    ```bash
+>    # Test if you can access the model
+>    huggingface-cli whoami
+>    ```
+> 
+> If authentication fails, the application will automatically fall back to the Ultralytics SAM3 implementation.
 > 
 > **Troubleshooting**: If you get `TypeError: 'SimpleTokenizer' object is not callable` with Ultralytics, install the correct CLIP package:
 > ```bash
