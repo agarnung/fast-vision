@@ -11,9 +11,6 @@ import uvicorn
 import os
 import warnings
 import threading
-import re
-import httpx
-from urllib.parse import urljoin, urlparse
 
 # Suprimir warnings de pkg_resources de Meta SAM3 (deprecation warning)
 warnings.filterwarnings("ignore", message=".*pkg_resources is deprecated.*")
@@ -230,7 +227,7 @@ else:
         sam_implementation = None
 
 # Variables globales
-video_url = 'https://lon.rtsp.me/EWkoaP0ZhR6wItB9dZ3ELQ/1746889043/hls/67Q26etY.m3u8?ip=77.224.145.50'
+video_url = ''  # URL will be set by user
 cap = None
 last_frame = None
 last_time = time.time()  
@@ -272,78 +269,15 @@ def get_video_capture():
                 cap = None # Si no se pudo abrir, asignamos None
     return cap
 
-async def extract_m3u8_url(page_url: str) -> str:
-    """
-    Extract .m3u8 URL from rtsp.me or similar streaming pages.
-    Returns the .m3u8 URL if found, otherwise returns the original URL.
-    """
-    try:
-        # Check if it's already an .m3u8 URL
-        if page_url.endswith('.m3u8') or '.m3u8' in page_url:
-            return page_url
-        
-        # Check if it's a rtsp.me URL or similar streaming page
-        if 'rtsp.me' not in page_url.lower() and 'rtsp' not in page_url.lower():
-            # Not a streaming page, return as-is
-            return page_url
-        
-        print(f"🔍 Extracting .m3u8 URL from: {page_url}")
-        
-        # Fetch the page content
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            response = await client.get(page_url, headers={
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-            })
-            response.raise_for_status()
-            html_content = response.text
-        
-        # Try multiple patterns to find .m3u8 URLs
-        patterns = [
-            r'https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*',  # Direct .m3u8 URLs
-            r'["\']([^"\']*\.m3u8[^"\']*)["\']',  # .m3u8 in quotes
-            r'src=["\']([^"\']*\.m3u8[^"\']*)["\']',  # src attribute with .m3u8
-            r'url["\']?\s*[:=]\s*["\']([^"\']*\.m3u8[^"\']*)["\']',  # url: "...m3u8"
-            r'file["\']?\s*[:=]\s*["\']([^"\']*\.m3u8[^"\']*)["\']',  # file: "...m3u8"
-        ]
-        
-        found_urls = []
-        for pattern in patterns:
-            matches = re.findall(pattern, html_content, re.IGNORECASE)
-            found_urls.extend(matches)
-        
-        # Also search in script tags (common place for .m3u8 URLs)
-        script_pattern = r'<script[^>]*>(.*?)</script>'
-        scripts = re.findall(script_pattern, html_content, re.DOTALL | re.IGNORECASE)
-        for script in scripts:
-            for pattern in patterns:
-                matches = re.findall(pattern, script, re.IGNORECASE)
-                found_urls.extend(matches)
-        
-        if found_urls:
-            # Use the first found .m3u8 URL
-            m3u8_url = found_urls[0]
-            # Make absolute URL if relative
-            if not m3u8_url.startswith('http'):
-                m3u8_url = urljoin(page_url, m3u8_url)
-            print(f"✅ Found .m3u8 URL: {m3u8_url}")
-            return m3u8_url
-        else:
-            print(f"⚠️ No .m3u8 URL found in page, using original URL")
-            return page_url
-            
-    except Exception as e:
-        print(f"⚠️ Error extracting .m3u8 URL: {e}, using original URL")
-        return page_url
-
 @app.post("/set_url")
 async def set_video_url(request: Request):
     global video_url, cap
     data = await request.json()
-    input_url = data.get("url", video_url)
+    new_url = data.get("url", "")
     
-    # Try to extract .m3u8 URL if it's a streaming page
-    new_url = await extract_m3u8_url(input_url)
-
+    if not new_url:
+        return {"error": "URL is required"}
+    
     if new_url != video_url:
         video_url = new_url
         with cap_lock:
@@ -353,9 +287,7 @@ async def set_video_url(request: Request):
 
     return {
         "message": "URL updated", 
-        "url": video_url,
-        "original_url": input_url,
-        "extracted": new_url != input_url
+        "url": video_url
     }
 
 @app.post("/set_model")

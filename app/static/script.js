@@ -41,8 +41,8 @@ async function updateUrl() {
         if (!res.ok) throw new Error("Error setting URL");
         
         const data = await res.json();
-        if (data.extracted) {
-            alert(`✅ URL updated!\n\nOriginal: ${data.original_url}\nExtracted .m3u8: ${data.url}`);
+        if (data.error) {
+            alert(`Error: ${data.error}`);
         } else {
             alert("URL updated successfully");
         }
