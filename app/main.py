@@ -12,26 +12,20 @@ import os
 import warnings
 import threading
 
-# Suprimir warnings de pkg_resources de Meta SAM3 (deprecation warning)
 warnings.filterwarnings("ignore", message=".*pkg_resources is deprecated.*")
 
 app = FastAPI()
 
-# Configurar path de Ultralytics/YOLO desde variable de entorno
+sam_implementation = os.getenv('SAM_IMPLEMENTATION', 'ultralytics').lower()
 yolo_config_dir = os.getenv('YOLO_CONFIG_DIR', None)
 if yolo_config_dir:
     os.environ['YOLO_CONFIG_DIR'] = yolo_config_dir
-    # Crear directorio si no existe
     Path(yolo_config_dir).mkdir(parents=True, exist_ok=True)
 
-# Determinar qué implementación de SAM usar
-sam_implementation = os.getenv('SAM_IMPLEMENTATION', 'ultralytics').lower()
+# Set sam3.pt path
+current_dir = Path(__file__).parent # app/
+sam3_model_path = current_dir / "sam3.pt" 
 
-# Obtener ruta del modelo sam3.pt (en el mismo directorio que main.py, app/)
-current_dir = Path(__file__).parent  # app/
-sam3_model_path = current_dir / "sam3.pt"  # app/sam3.pt
-
-# Inicialización de modelos (antes de los endpoints para que estén disponibles)
 # Device selection: 'cuda', 'cpu', or 'auto' (default: 'auto')
 device_env = os.getenv('DEVICE', 'auto').lower()
 if device_env == 'cuda':
@@ -41,7 +35,7 @@ if device_env == 'cuda':
 elif device_env == 'cpu':
     device = 'cpu'
     print(f"ℹ️  Using CPU (forced by DEVICE=cpu)")
-else:  # 'auto' or any other value
+else: 
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     print(f"ℹ️  Auto-detected device: {device}")
 
@@ -57,14 +51,13 @@ sam_inference_state = None
 if sam_implementation == 'ultralytics':
     from ultralytics.models.sam import SAM3SemanticPredictor
     # Inicializar SAM3SemanticPredictor para segmentación con prompts de texto
-    # Usar ruta absoluta al modelo sam3.pt en la raíz del proyecto
     model_path = str(sam3_model_path) if sam3_model_path.exists() else "sam3.pt"
     sam_overrides = dict(
         conf=0.25,
         task="segment",
         mode="predict",
-        model=model_path,  # SAM 3 model - busca en la raíz del proyecto
-        half=True if device == 'cuda' else False,  # Use FP16 for faster inference on GPU
+        model=model_path, 
+        half=True if device == 'cuda' else False, # Use FP16 for faster inference on GPU
         verbose=False
     )
     sam_predictor = SAM3SemanticPredictor(overrides=sam_overrides)
@@ -147,7 +140,7 @@ elif sam_implementation == 'meta':
             if "CUDA" in str(e) or "NVIDIA" in str(e):
                 print(f"⚠️ Meta SAM3 requires CUDA but it's not available (device: {device})")
                 print("Meta SAM3 has hardcoded CUDA in some modules. Falling back to Ultralytics...")
-                raise  # Re-raise to trigger fallback to Ultralytics
+                raise # Re-raise to trigger fallback to Ultralytics
             else:
                 raise
         except Exception as e:
@@ -189,7 +182,7 @@ elif sam_implementation == 'meta':
                 print("Install with: pip install 'git+https://github.com/facebookresearch/sam3.git'")
             elif "BPE file" in error_msg or "No such file" in error_msg:
                 print("BPE vocabulary file is required for Meta SAM3. Falling back to Ultralytics...")
-        sam_implementation = 'ultralytics'  # Fallback to ultralytics
+        sam_implementation = 'ultralytics' # Fallback to ultralytics
         try:
             from ultralytics.models.sam import SAM3SemanticPredictor
             model_path = str(sam3_model_path) if sam3_model_path.exists() else "sam3.pt"
@@ -227,7 +220,7 @@ else:
         sam_implementation = None
 
 # Variables globales
-video_url = ''  # URL will be set by user
+video_url = '' # URL will be set by user
 cap = None
 last_frame = None
 last_time = time.time()  
@@ -321,6 +314,7 @@ def get_current_model():
 @app.post("/detect")
 async def detect_objects(request: Request):
     global last_frame, last_time, frame_count, current_model_type
+    global sam_model_meta, sam_processor, sam_inference_state
 
     # Get prompt from request if provided (for SAM)
     prompt = None
@@ -367,13 +361,10 @@ async def detect_objects(request: Request):
     frame_count += 1
     current_time = time.time()
     elapsed_time = current_time - last_time
-
+    fps = frame_count / elapsed_time
     if elapsed_time >= 1.0:
-        fps = frame_count / elapsed_time
         frame_count = 0
         last_time = current_time
-    else:
-        fps = frame_count / elapsed_time
 
     detections = []
     frame_copy = frame.copy()
@@ -430,7 +421,6 @@ async def detect_objects(request: Request):
         print(f"✅ Processing SAM segmentation with prompt: '{prompt}' (implementation: {sam_implementation})")
         try:
             if sam_implementation == 'ultralytics':
-                # Use Ultralytics SAM3SemanticPredictor
                 print("📸 Setting image in Ultralytics SAM predictor...")
                 sam_predictor.set_image(frame)
                 
@@ -452,16 +442,17 @@ async def detect_objects(request: Request):
                 elif hasattr(results, '__dict__'):
                     print(f"📋 Results attributes: {list(results.__dict__.keys())}")
             elif sam_implementation == 'meta':
+                if sam_model_meta is None or sam_processor is None:
+                    raise RuntimeError("Meta SAM model was not initialized correctly")
+
                 # Use Meta SAM3 implementation
                 from PIL import Image
                 
                 print("📸 Converting frame to PIL Image...")
-                # Convert OpenCV frame to PIL Image
                 frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 pil_image = Image.fromarray(frame_rgb)
                 
                 # Set image in processor
-                # Ensure processor uses the correct device context
                 print(f"🖼️  Setting image in Meta SAM processor (device: {device})...")
                 # Verify model is still on correct device before processing
                 model_device = next(sam_model_meta.parameters()).device
@@ -540,9 +531,9 @@ async def detect_objects(request: Request):
                                     print(f"📐 Masks shape: {result_masks.shape if hasattr(result_masks, 'shape') else 'N/A'}")
                                 
                                 # Add masks to the list (handle different shapes)
-                                if len(result_masks.shape) == 2:  # Single mask (H, W)
+                                if len(result_masks.shape) == 2: # Single mask (H, W)
                                     all_masks.append(result_masks)
-                                elif len(result_masks.shape) == 3:  # Multiple masks (N, H, W)
+                                elif len(result_masks.shape) == 3: # Multiple masks (N, H, W)
                                     for mask in result_masks:
                                         all_masks.append(mask)
                                 else:
@@ -566,9 +557,9 @@ async def detect_objects(request: Request):
                                     print(f"📐 Boxes shape: {result_boxes.shape if hasattr(result_boxes, 'shape') else 'N/A'}")
                                 
                                 # Add boxes to the list
-                                if len(result_boxes.shape) == 2:  # Multiple boxes (N, 4)
+                                if len(result_boxes.shape) == 2: # Multiple boxes (N, 4)
                                     all_boxes.extend(result_boxes)
-                                elif len(result_boxes.shape) == 1:  # Single box (4,)
+                                elif len(result_boxes.shape) == 1: # Single box (4,)
                                     all_boxes.append(result_boxes)
                                 else:
                                     print(f"⚠️  Unexpected box shape in result {idx + 1}: {result_boxes.shape}")
@@ -662,22 +653,28 @@ async def detect_objects(request: Request):
                         masks = None
                         boxes = None
             
-            # Draw masks and boxes
+            # Normalize Meta SAM3 mask shape
+            if sam_implementation == 'meta' and masks is not None:
+                if masks.ndim == 4:
+                    # (B, C, H, W) → (H, W)
+                    print("🔄 Normalizing Meta SAM3 masks from (B,C,H,W) to (N,H,W)")
+                    masks = masks[:, 0, :, :] # -> (B, H, W)
+
             print(f"🎨 Processing results - masks: {masks is not None}, boxes: {boxes is not None}")
             if masks is not None:
                 print(f"📐 Masks shape: {masks.shape}, Frame shape: {frame.shape}")
                 
                 # Handle different mask shapes
-                if len(masks.shape) == 2:  # Single mask (H, W)
-                    masks = masks[np.newaxis, :, :]  # Add batch dimension
+                if len(masks.shape) == 2: # Single mask (H, W)
+                    masks = masks[np.newaxis, :, :] # Add batch dimension
                     print(f"📐 Reshaped masks to: {masks.shape}")
-                elif len(masks.shape) == 3:  # Multiple masks (N, H, W)
+                elif len(masks.shape) == 3: # Multiple masks (N, H, W)
                     print(f"📐 Masks already in correct format: {masks.shape}")
                 else:
                     print(f"⚠️  Unexpected mask shape: {masks.shape}, skipping")
                     masks = None
                 
-                if masks is not None:
+                if masks is not None and len(masks) > 0:
                     for i, mask in enumerate(masks):
                         # Validate mask dimensions
                         if mask.size == 0 or len(mask.shape) < 2:
@@ -729,7 +726,7 @@ async def detect_objects(request: Request):
                         for box_idx, box in enumerate(boxes):
                             if len(box) >= 4:
                                 x1, y1, x2, y2 = map(int, box[:4])
-                                box_color = (0, 255, 0)  # Green for boxes
+                                box_color = (0, 255, 0) # Green for boxes
                                 cv2.rectangle(frame_copy, (x1, y1), (x2, y2), box_color, 2)
                                 label = f"{prompt} #{box_idx + 1}" if len(boxes) > 1 else prompt
                                 cv2.putText(frame_copy, label, (x1, y1 - 10),
@@ -740,7 +737,7 @@ async def detect_objects(request: Request):
                             
                             detections.append({
                                 "class": text_prompts[0] if len(text_prompts) == 1 else prompt,
-                                "confidence": 1.0,  # SAM doesn't provide confidence scores
+                                "confidence": 1.0, # SAM doesn't provide confidence scores
                                 "box": [int(x1), int(y1), int(x2), int(y2)],
                                 "type": "segmentation",
                                 "prompt": prompt

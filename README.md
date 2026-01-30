@@ -166,17 +166,18 @@ See also [big-brother-shodan](https://github.com/eschultze/big-brother-shodan) a
 
 ### With Docker
 
-1. **Configure environment variables** (optional):
+1. **Configure environment variables**:
    - Copy `.env.example` to `.env`: `cp .env.example .env`
    - Edit `.env` to customize settings:
      ```bash
      PORT=8080
      SAM_IMPLEMENTATION=meta  # or "ultralytics" (default)
+     # etc.
      ```
 
 2. **Build and run with Docker Compose**:
    ```bash
-   docker-compose up --build
+   docker compose up --build
    ```
    
    > **Note**: The Docker image includes both Ultralytics and Meta SAM3 implementations, so you can switch between them using the `SAM_IMPLEMENTATION` environment variable without rebuilding.
@@ -185,7 +186,7 @@ See also [big-brother-shodan](https://github.com/eschultze/big-brother-shodan) a
 
    For detached mode (background):
    ```bash
-   docker-compose up -d --build
+   docker compose up -d --build
    ```
 
 3. **Access the application**:
@@ -194,7 +195,7 @@ See also [big-brother-shodan](https://github.com/eschultze/big-brother-shodan) a
 
 4. **Stop the application**:
    ```bash
-   docker-compose down
+   docker compose down
    ```
 
    > **Note**: After the first build, you only need to rebuild (`--build`) when:
@@ -202,7 +203,7 @@ See also [big-brother-shodan](https://github.com/eschultze/big-brother-shodan) a
    > - `requirements.txt` is updated
    > - `Dockerfile` is modified
    > 
-   > Otherwise, simply run `docker-compose up` or `docker-compose up -d`
+   > Otherwise, simply run `docker compose up` or `docker compose up -d`
 
 ### Configuration
 
@@ -219,25 +220,9 @@ The application uses environment variables for configuration. A `.env` file is p
 - `HF_TOKEN`: Hugging Face authentication token (required for Meta SAM3). Get your token from [Hugging Face Settings](https://huggingface.co/settings/tokens) and request access to [facebook/sam3](https://huggingface.co/facebook/sam3). See the [Hugging Face Authentication](#hugging-face-authentication) section below.
 - `DEVICE`: Device selection - `"cuda"` (force GPU), `"cpu"` (force CPU), or `"auto"` (auto-detect, default). When set to `"cuda"`, falls back to CPU if CUDA is not available.
 
-To change the configuration, edit the `.env` file:
-```bash
-PORT=8080
-PYTHONUNBUFFERED=1
-YOLO_CONFIG_DIR=/app/models
-SAM_IMPLEMENTATION=ultralytics  # or "meta"
-HF_TOKEN=your_huggingface_token_here  # Required for Meta SAM3
-DEVICE=auto  # or "cuda" or "cpu"
-```
-
 > [!NOTE]
 > 
 > **Model Storage**: By default, Ultralytics tries to use `/root/.config/Ultralytics` which may not be writeable in Docker containers, causing it to fall back to `/tmp` or the current working directory. Setting `YOLO_CONFIG_DIR` explicitly controls where models and configuration are stored, which is especially useful in Docker containers to persist models in a volume or specific directory.
-
-Then restart the Docker container:
-```bash
-docker-compose down
-docker-compose up
-```
 
 ## Usage
 
@@ -465,6 +450,16 @@ FastAPI automatically generates interactive API documentation using OpenAPI/Swag
 > - **Meta mode**: Does **not** require `sam3.pt` - it uses the model built from the Meta SAM3 package. You can use Meta mode without downloading any model weights.
 > 
 > The application will automatically look for `sam3.pt` in the `app/` directory when using Ultralytics mode.
+
+The simplest and recommended way to download the weights is though HF's CLI, just after authenticating against it:
+
+```bash
+pip install huggingface_hub
+hf download facebook/sam3 sam3.pt # In ~/.cache/huggingface/hub/models--facebook--sam3/
+hf download facebook/sam3 sam3.pt --local-dir app --local-dir-use-symlinks False # In app/ folder
+```
+
+The last command automatically moves the file to the desired folder.
 
 **Note**: This implementation uses `SAM3SemanticPredictor` which supports text prompts directly, allowing you to segment objects by describing them in natural language (e.g., "person", "person with red cloth", "car").
 

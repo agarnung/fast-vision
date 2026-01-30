@@ -7,6 +7,7 @@ services:
       - "${PORT:-8000}:${PORT:-8000}"
     volumes:
       - .:/app
+      - ./hf_cache:/app/hf_cache
     env_file:
       - .env
     deploy:

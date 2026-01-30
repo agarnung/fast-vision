@@ -325,7 +325,7 @@ async function updateFrameWithPrompt(prompt) {
     } catch (error) {
         console.error("Error:", error);
         if (currentModel === 'yolo') {
-            setTimeout(updateFrame, 100);  // Try again
+            setTimeout(updateFrame, 100); // Try again
         } else {
             detecting = false;
         }

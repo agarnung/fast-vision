@@ -38,3 +38,5 @@ dist/
 *.Zone.Identifier
 *.pt
 models/
+hf_cache/
+runs/
