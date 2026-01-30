@@ -7,6 +7,19 @@ A FastAPI-based computer vision application for real-time object detection and i
 ![sam3_1](./assets/sam3_1.png)
 ![yolov8_1](./assets/yolov8_1.png)
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Key features](#key-features)
+- [Technologies](#technologies)
+- [Architecture](#architecture)
+- [Installation](#installation)
+- [Usage](#usage)
+- [API Documentation](#api-documentation)
+- [Models](#models)
+- [Development](#development)
+- [References](#references)
+
 ## Overview
 
 Fast Vision is a modern web application that provides real-time object detection and segmentation capabilities on live video streams. It leverages state-of-the-art 
@@ -33,17 +46,6 @@ For testing purposes, you can use publicly available RTSP test streams, e.g. (fr
 - http://47.51.131.147/-wvhttp-01-/GetOneShot?image_size=1280x720&frame_count=1000000000
 
 See also [big-brother-shodan](https://github.com/eschultze/big-brother-shodan) and [shodan.io](https://github.com/eschultze/big-brother-shodan).
-
-## Table of Contents
-
-- [Technologies](#technologies)
-- [Architecture](#architecture)
-- [Installation](#installation)
-- [Usage](#usage)
-- [API Documentation](#api-documentation)
-- [Models](#models)
-- [Development](#development)
-- [References](#references)
 
 ## Technologies
 
@@ -167,13 +169,6 @@ See also [big-brother-shodan](https://github.com/eschultze/big-brother-shodan) a
 ### With Docker
 
 1. **Configure environment variables**:
-   - Copy `.env.example` to `.env`: `cp .env.example .env`
-   - Edit `.env` to customize settings:
-     ```bash
-     PORT=8080
-     SAM_IMPLEMENTATION=meta  # or "ultralytics" (default)
-     # etc.
-     ```
 
 2. **Build and run with Docker Compose**:
    ```bash
@@ -302,10 +297,10 @@ curl -X POST http://localhost:8000/detect | jq
       "class": "person",
       "confidence": 0.95,
       "box": [100, 150, 300, 450],
-      "type": "detection"  // or "segmentation"
+      "type": "detection" // or "segmentation"
     }
   ],
-  "model": "yolo",  // or "sam"
+  "model": "yolo", // or "sam"
   "fps": 24.5
 }
 ```
@@ -394,7 +389,6 @@ curl -X GET http://localhost:8000/get_model | jq
 FastAPI automatically generates interactive API documentation using OpenAPI/Swagger:
 
 - **Swagger UI**: `http://localhost:8000/docs`
-- **ReDoc**: `http://localhost:8000/redoc`
 
 ## Models
 
@@ -412,11 +406,6 @@ FastAPI automatically generates interactive API documentation using OpenAPI/Swag
 - Detects objects with bounding boxes
 - High accuracy for common objects
 
-**Use Cases**:
-- Real-time object detection
-- When speed is critical
-- General object recognition
-
 ### SAM v3 (Segment Anything Model)
 
 **Model**: SAM 3 (`sam3.pt`)
@@ -431,12 +420,6 @@ FastAPI automatically generates interactive API documentation using OpenAPI/Swag
 - Supports text prompts (e.g., "person", "car", "face")
 - More detailed than bounding boxes
 - Direct text-to-segmentation without requiring object detection first
-
-**Use Cases**:
-- Precise object boundaries
-- When pixel-level accuracy is needed
-- Segmentation with natural language descriptions
-- Finding all instances of a concept in an image
 
 > [!IMPORTANT]
 > 
@@ -505,19 +488,8 @@ The last command automatically moves the file to the desired folder.
 >    export HF_TOKEN=your_token_here
 >    ```
 > 
-> 4. **Verify authentication**:
->    ```bash
->    # Test if you can access the model
->    huggingface-cli whoami
->    ```
-> 
 > If authentication fails, the application will automatically fall back to the Ultralytics SAM3 implementation.
-> 
-> **Troubleshooting**: If you get `TypeError: 'SimpleTokenizer' object is not callable` with Ultralytics, install the correct CLIP package:
-> ```bash
-> pip uninstall clip -y
-> pip install git+https://github.com/ultralytics/CLIP.git
-> ```
+
 
 ## Development
 
@@ -580,7 +552,7 @@ FastAPI can serve static files (HTML, CSS, JavaScript) from a directory using `S
 
 ### Code Style
 
-- **Python**: Follow PEP 8 (4-space indentation, 79-char lines)
+- **Python**: Follow [PEP 8](https://ellibrodepython.com/python-pep8) (4-space indentation, 79-char lines)
 - **Functions**: Use type hints and docstrings
 - **Naming**: `snake_case` for functions/variables, `PascalCase` for classes
 - **Imports**: Grouped (stdlib, third-party, local)
