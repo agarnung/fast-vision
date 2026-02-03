@@ -1,0 +1,41 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+venv/
+env/
+fast-vision-env/
+
+# Environment variables
+.env
+!.env.example
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# Pytest
+.pytest_cache/
+
+# Cache
+*.cache
+
+# Output
+output/
+build/
+dist/
+
+# Images or data
+*.jpg
+*.jpeg
+*.png
+!/assets/*
+
+# Other
+*Zone.Identifier
+*.pt
+models/
