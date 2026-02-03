@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  fast-vision:
+    build: .
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}
