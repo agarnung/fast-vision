@@ -446,7 +446,6 @@ curl -X GET http://localhost:8000/get_model | jq
 FastAPI automatically generates interactive API documentation using OpenAPI/Swagger:
 
 - **Swagger UI**: `http://localhost:8000/docs`
-- **ReDoc**: `http://localhost:8000/redoc`
 
 ## Models
 
