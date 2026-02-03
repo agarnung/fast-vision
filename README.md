@@ -463,11 +463,6 @@ FastAPI automatically generates interactive API documentation using OpenAPI/Swag
 - Detects objects with bounding boxes
 - High accuracy for common objects
 
-**Use Cases**:
-- Real-time object detection
-- When speed is critical
-- General object recognition
-
 ### SAM v3 (Segment Anything Model)
 
 **Model**: SAM 3 (`sam3.pt`)
@@ -482,12 +477,6 @@ FastAPI automatically generates interactive API documentation using OpenAPI/Swag
 - Supports text prompts (e.g., "person", "car", "face")
 - More detailed than bounding boxes
 - Direct text-to-segmentation without requiring object detection first
-
-**Use Cases**:
-- Precise object boundaries
-- When pixel-level accuracy is needed
-- Segmentation with natural language descriptions
-- Finding all instances of a concept in an image
 
 > [!IMPORTANT]
 > 
