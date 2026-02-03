@@ -146,7 +146,7 @@ Expected tree:
 ├── requirements.txt
 ├── runs
 │   └── segment
-│       ├── predict*
+│       └── predict*
 ├── sam_b.pt
 └── yolo11n.pt
 ```
