@@ -1,29 +1,15 @@
 # Fast Vision
 
-A FastAPI-based computer vision application for real-time object detection and image segmentation using YOLO and SAM v3 models.
+This is a minimalist **FastAPI**-based **computer vision** application for **real-time object detection and image segmentation** using **YOLO** and **SAM v3** models via any **RSTP surveillance** bradcast.
 
 *Sam* resuls:
 
 ![sam3_1](./assets/sam3_1.png)
 ![yolov8_1](./assets/yolov8_1.png)
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Key features](#key-features)
-- [Technologies](#technologies)
-- [Architecture](#architecture)
-- [Installation](#installation)
-- [Usage](#usage)
-- [API Documentation](#api-documentation)
-- [Models](#models)
-- [Development](#development)
-- [References](#references)
-
 ## Overview
 
-Fast Vision is a modern web application that provides real-time object detection and segmentation capabilities on live video streams. It leverages state-of-the-art 
-deep learning models (YOLO11 and SAM v3) to process video frames and provide visual feedback through an intuitive web interface.
+Fast Vision is a modern web application that provides real-time object detection and segmentation capabilities on live video streams. It leverages state-of-the-art deep learning models (YOLO11 and SAM v3) to process video frames and provide visual feedback through an intuitive web interface.
 
 ### Key Features
 
@@ -34,7 +20,7 @@ deep learning models (YOLO11 and SAM v3) to process video frames and provide vis
 - **Docker Support**: Containerized deployment for easy setup and distribution
 - **GPU Acceleration**: Automatic CUDA support when available
 
-> ⚠️ Disclaimer 
+> ⚠️ Disclaimer
 >
 > This project is for educational purposes, focusing on learning FastAPI, backend development, and Software as a Service (SaaS). This software is provided solely for educational and research purposes. The user is responsible for ensuring they have permission to access and use any video source. It is not permitted to use this tool to access streams without proper authorization. The developer is not responsible for any illegal uses that may be made with the software.
 
@@ -46,6 +32,17 @@ For testing purposes, you can use publicly available RTSP test streams, e.g. (fr
 - http://47.51.131.147/-wvhttp-01-/GetOneShot?image_size=1280x720&frame_count=1000000000
 
 See also [big-brother-shodan](https://github.com/eschultze/big-brother-shodan) and [shodan.io](https://github.com/eschultze/big-brother-shodan).
+
+## Table of Contents
+
+- [Technologies](#technologies)
+- [Architecture](#architecture)
+- [Installation](#installation)
+- [Usage](#usage)
+- [API Documentation](#api-documentation)
+- [Models](#models)
+- [Development](#development)
+- [References](#references)
 
 ## Technologies
 
@@ -116,6 +113,44 @@ See also [big-brother-shodan](https://github.com/eschultze/big-brother-shodan) a
                             └─────────────────┘
 ```
 
+Expected tree:
+
+```bash
+(doc) alejandro@DESKTOP-AIFFN1L:/opt/fast-vision$ tree -L 2
+.
+├── Dockerfile
+├── README.md
+├── app
+│   ├── __pycache__
+│   │   └── main.cpython-312.pyc
+│   ├── main.py
+│   ├── sam3.pt
+│   ├── static
+│   │   ├── favicon.ico
+│   │   ├── favicon.ico:Zone.Identifier
+│   │   ├── index.html
+│   │   ├── script.js
+│   │   └── style.css
+│   └── yolo11n.pt
+├── assets
+│   ├── sam3_1.png
+│   └── yolov8_1.png
+├── docker-compose.yml
+├── fast-vision-env
+│   └── ...
+├── models
+│   ├── Ultralytics
+│   │   ├── persistent_cache.json
+│   │   └── settings.json
+│   └── settings.json
+├── requirements.txt
+├── runs
+│   └── segment
+│       └── predict*
+├── sam_b.pt
+└── yolo11n.pt
+```
+
 ### Request Flow
 
 1. **Client Request**: The browser sends an HTTP POST request to `/detect`
@@ -168,11 +203,17 @@ See also [big-brother-shodan](https://github.com/eschultze/big-brother-shodan) a
 
 ### With Docker
 
-1. **Configure environment variables**:
+1. **Configure environment variables** (optional):
+   - Copy `.env.example` to `.env`: `cp .env.example .env`
+   - Edit `.env` to customize settings:
+     ```bash
+     PORT=8080
+     SAM_IMPLEMENTATION=meta  # or "ultralytics" (default)
+     ```
 
 2. **Build and run with Docker Compose**:
    ```bash
-   docker compose up --build
+   docker-compose up --build
    ```
    
    > **Note**: The Docker image includes both Ultralytics and Meta SAM3 implementations, so you can switch between them using the `SAM_IMPLEMENTATION` environment variable without rebuilding.
@@ -214,6 +255,16 @@ The application uses environment variables for configuration. A `.env` file is p
 - `SAM_IMPLEMENTATION`: SAM 3 implementation to use - `"ultralytics"` (default) or `"meta"`. Meta implementation requires: `pip install 'git+https://github.com/facebookresearch/sam3.git'`
 - `HF_TOKEN`: Hugging Face authentication token (required for Meta SAM3). Get your token from [Hugging Face Settings](https://huggingface.co/settings/tokens) and request access to [facebook/sam3](https://huggingface.co/facebook/sam3). See the [Hugging Face Authentication](#hugging-face-authentication) section below.
 - `DEVICE`: Device selection - `"cuda"` (force GPU), `"cpu"` (force CPU), or `"auto"` (auto-detect, default). When set to `"cuda"`, falls back to CPU if CUDA is not available.
+
+To change the configuration, edit the `.env` file:
+```bash
+PORT=8080
+PYTHONUNBUFFERED=1
+YOLO_CONFIG_DIR=/app/models
+SAM_IMPLEMENTATION=ultralytics  # or "meta"
+HF_TOKEN=your_huggingface_token_here  # Required for Meta SAM3
+DEVICE=auto  # or "cuda" or "cpu"
+```
 
 > [!NOTE]
 > 
@@ -489,7 +540,6 @@ The last command automatically moves the file to the desired folder.
 >    ```
 > 
 > If authentication fails, the application will automatically fall back to the Ultralytics SAM3 implementation.
-
 
 ## Development
 
